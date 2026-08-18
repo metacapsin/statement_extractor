@@ -1,0 +1,710 @@
+{
+  "version": 1,
+  "_comment": [
+    "Layout-independent mapping config. Nothing here depends on colours, fonts or",
+    "coordinates - only on the wording of the labels printed on the statement.",
+    "",
+    "tran_types: key = the exact TranType string used in the Excel template.",
+    "            value.labels = the labels that may appear on a PDF for that concept,",
+    "            IN PRIORITY ORDER (first match wins). Prefix a label with",
+    "            'section_id|' to only accept it inside that section of the statement.",
+    "",
+    "To support a new custodian layout you normally only add label synonyms here.",
+    "Run with --audit to see every unmatched line, then paste its label in."
+  ],
+  "period_synonyms": {
+    "This Period": [
+      "this period",
+      "this statement",
+      "this month",
+      "current period",
+      "current month",
+      "current",
+      "period",
+      "statement period",
+      "period to date",
+      "this quarter",
+      "current quarter"
+    ],
+    "Year to Date": [
+      "year to date",
+      "year-to-date",
+      "ytd",
+      "yr to date",
+      "year todate",
+      "calendar ytd",
+      "this year",
+      "year to date ytd"
+    ]
+  },
+  "sections": [
+    {
+      "id": "change_in_value",
+      "patterns": [
+        "change in account value",
+        "account value summary",
+        "change in portfolio value",
+        "portfolio value summary",
+        "change in value summary"
+      ]
+    },
+    {
+      "id": "balance_details",
+      "patterns": [
+        "balance details",
+        "account balance details"
+      ]
+    },
+    {
+      "id": "account_holdings",
+      "patterns": [
+        "account holdings",
+        "asset allocation",
+        "portfolio allocation"
+      ]
+    },
+    {
+      "id": "top_holdings",
+      "patterns": [
+        "top holdings",
+        "largest holdings",
+        "top ten holdings"
+      ]
+    },
+    {
+      "id": "income_summary",
+      "patterns": [
+        "income summary",
+        "income and distributions",
+        "summary of income",
+        "income detail"
+      ]
+    },
+    {
+      "id": "statement_summary",
+      "patterns": [
+        "account summary",
+        "statement summary",
+        "value summary"
+      ]
+    },
+    {
+      "id": "assets",
+      "patterns": [
+        "assets",
+        "asset detail",
+        "your assets"
+      ],
+      "columns": "current_prior"
+    },
+    {
+      "id": "liabilities",
+      "patterns": [
+        "liabilities",
+        "your liabilities"
+      ],
+      "columns": "current_prior"
+    },
+    {
+      "id": "cash_flow",
+      "patterns": [
+        "cash flow",
+        "cash activity",
+        "cash activity summary",
+        "cash flow summary"
+      ]
+    },
+    {
+      "id": "credits",
+      "patterns": [
+        "credits",
+        "cash credits"
+      ]
+    },
+    {
+      "id": "debits",
+      "patterns": [
+        "debits",
+        "cash debits"
+      ]
+    },
+    {
+      "id": "other_transactions",
+      "patterns": [
+        "other transactions",
+        "other activity"
+      ]
+    },
+    {
+      "id": "fees_included",
+      "patterns": [
+        "fees included in transactions above",
+        "fees included in transactions",
+        "fees and charges"
+      ]
+    },
+    {
+      "id": "realized_gains",
+      "patterns": [
+        "realized gain",
+        "realized gains and losses",
+        "gain loss summary",
+        "realized gain/loss summary"
+      ]
+    },
+    {
+      "id": "unrealized_gains",
+      "patterns": [
+        "unrealized gain",
+        "unrealized gains and losses"
+      ]
+    }
+  ],
+  "custodians": [
+    "National Financial Services",
+    "NFS",
+    "Wells Fargo Advisors",
+    "Merrill Lynch",
+    "HDFC",
+    "Fidelity",
+    "Charles Schwab",
+    "Schwab",
+    "J.P. Morgan",
+    "JPMorgan",
+    "Morgan Stanley",
+    "MorganStanley",
+    "UBS",
+    "Wells Fargo",
+    "BNY Mellon",
+    "Northern Trust",
+    "Raymond James",
+    "Pershing",
+    "LPL Financial",
+    "TD Ameritrade",
+    "Vanguard",
+    "Goldman Sachs",
+    "Citibank",
+    "State Street",
+    "US Bank",
+    "PNC",
+    "Truist",
+    "Interactive Brokers",
+    "E*TRADE",
+    "Stifel",
+    "Baird",
+    "Edward Jones",
+    "ICICI",
+    "Kotak",
+    "Axis Bank",
+    "SBI",
+    "Yes Bank"
+  ],
+  "_account_splitting": [
+    "Some PDFs carry several accounts. A new account is recognised by any of:",
+    "  1. a line printing an account number (account_number_patterns);",
+    "  2. a line matching one of account_start_patterns (regex, case-insensitive);",
+    "  3. the second and later appearance of an account_start_labels entry -",
+    "     every account opens with exactly one beginning-value row.",
+    "Accounts stack down the page, so a boundary applies across all columns from",
+    "that point on. Add your custodian's wording here rather than editing code."
+  ],
+  "account_start_patterns": [
+    "^bank\\s*\\d+$",
+    "^(?:account|client|portfolio)\\s*\\d+$",
+    "this account is enrolled in",
+    "^account\\s+(?:name|title|holder)\\b",
+    "^(?:statement|portfolio|holdings)\\s+for\\s+account\\b",
+    "^account\\s+summary\\s+for\\b"
+  ],
+  "account_start_labels": [
+    "Beginning Net Account Value",
+    "Beginning Account Value",
+    "Beginning Market Value",
+    "Beginning Value",
+    "Beginning Balance",
+    "Opening Value",
+    "Opening Balance",
+    "TOTAL BEGINNING VALUE",
+    "Opening account value"
+  ],
+  "account_number_patterns": [
+    "(?:account|acct)\\s*(?:number|no\\.?|#)\\s*[:#]?\\s*([A-Z0-9][A-Z0-9\\-]{4,})",
+    "\\b([0-9]{3}-[0-9]{5})\\b",
+    "\\b([A-Z0-9]{3}-[A-Z0-9]{5})\\b",
+    "\\b([0-9]{3}-[0-9]{2}[A-Z][0-9]{2})\\b"
+  ],
+  "tran_types": {
+    "Beginning Balance": {
+      "labels": [
+        "Beginning Net Account Value",
+        "Beginning Account Value",
+        "Opening account value",
+        "Beginning Value",
+        "Beginning Market Value",
+        "TOTAL BEGINNING VALUE",
+        "Opening Value",
+        "Beginning Balance",
+        "Opening Balance",
+        "Value on",
+        "Opening balances",
+        "Opening value of cash and sweep balances",
+        "cash_flow|Opening Cash/Money Accounts"
+      ]
+    },
+    "Deposits/Additions": {
+      "labels": [
+        "Deposits",
+        "Additions",
+        "Contributions",
+        "Deposits and Additions",
+        "Funds Received",
+        "Total Credits",
+        "credits|Subtotal",
+        "Cash deposited",
+        "Cash Deposits",
+        "Total additions"
+      ]
+    },
+    "Withdrawals/Substraction": {
+      "labels": [
+        "Withdrawals",
+        "Subtractions",
+        "Withdrawals and Distributions",
+        "Distributions",
+        "Total Debits",
+        "debits|Subtotal",
+        "Cash withdrawn",
+        "Cash Withdrawals",
+        "Net subtractions from cash"
+      ]
+    },
+    "Dividends and Interest": {
+      "labels": [
+        "income_summary|Total",
+        "Dividends and Interest",
+        "Dividends/Interest Income",
+        "Income Received",
+        "Total Income",
+        "Interest and Dividends",
+        "other_transactions|Income",
+        "TOTAL INCOME AND DISTRIBUTIONS",
+        "Income and Distributions",
+        "Total dividend and interest",
+        "Dividend and interest income",
+        "Total Income and Distributions"
+      ]
+    },
+    "Change in Value": {
+      "labels": [
+        "Change in Investment Value",
+        "Change in Value",
+        "Change in Market Value",
+        "Change in Account Value",
+        "Net Change in Value",
+        "Investment Gain/Loss"
+      ]
+    },
+    "Ending Accruals": {
+      "labels": [
+        "Accrued Interest (AI)",
+        "Estimated Accrued Interest",
+        "Ending Accrued Interest",
+        "Accrued Interest",
+        "Accrued Income",
+        "Ending Accruals"
+      ]
+    },
+    "Ending Value": {
+      "labels": [
+        "Ending Net Account Value",
+        "Ending Account Value",
+        "Closing account value",
+        "Ending Value",
+        "Ending Market Value",
+        "TOTAL ENDING VALUE",
+        "Closing Value",
+        "Net Portfolio Value",
+        "Total Account Value",
+        "Ending Balance",
+        "Closing balances",
+        "Closing value of cash and sweep balances"
+      ]
+    },
+    "Expenses": {
+      "labels": [
+        "Total Expenses",
+        "Expenses",
+        "Total Fees and Expenses",
+        "TOTAL TAXES, FEES AND EXPENSES",
+        "Taxes, Fees and Expenses"
+      ]
+    },
+    "Transaction Cost": {
+      "labels": [
+        "Commissions/Trading Fees",
+        "Commissions and Trading Fees",
+        "Transaction Costs",
+        "Transaction Cost",
+        "Commissions",
+        "Trading Fees",
+        "Brokerage Commissions"
+      ]
+    },
+    "Fees": {
+      "labels": [
+        "Advisory and other fees",
+        "Advisory Fees",
+        "Management Fees",
+        "Program Fees",
+        "Account Fees",
+        "Service Fees",
+        "Fees",
+        "Fees and Charges",
+        "Advisory, manager and platform fees"
+      ]
+    },
+    "Purchases": {
+      "labels": [
+        "Security Purchases/Debits",
+        "Security Purchases",
+        "Purchases",
+        "Securities Purchased",
+        "Total Purchases",
+        "Buys"
+      ]
+    },
+    "Sales": {
+      "labels": [
+        "Security Sales/Credits",
+        "Security Sales",
+        "Sales",
+        "Securities Sold",
+        "Total Sales",
+        "Sells",
+        "Sales and Redemptions"
+      ]
+    },
+    "Market Appreciation/(Depreciation)": {
+      "labels": [
+        "Market Gains/(Losses)",
+        "Market Gains/Losses",
+        "Market Appreciation/(Depreciation)",
+        "Market Appreciation",
+        "Appreciation/(Depreciation)",
+        "Change in Unrealized Value"
+      ]
+    },
+    "Unrealized Gain/(Loss)": {
+      "labels": [
+        "Unrealized Gain/(Loss)",
+        "Unrealized Gain/Loss",
+        "Total Unrealized Gain/(Loss)",
+        "Net Unrealized Gain/(Loss)",
+        "Unrealized Appreciation/(Depreciation)"
+      ]
+    },
+    "Realized Gain/Loss - Long Term": {
+      "labels": [
+        "Realized Gain/(Loss) - Long Term",
+        "Realized Gain/Loss - Long Term",
+        "Long Term Gain/(Loss)",
+        "Long-Term Realized Gain/(Loss)",
+        "Long Term Capital Gain",
+        "TOTAL LONG TERM GAIN (LOSS)",
+        "Total Long-Term"
+      ]
+    },
+    "Realized Gain/Loss - Short Term": {
+      "labels": [
+        "Realized Gain/(Loss) - Short Term",
+        "Realized Gain/Loss - Short Term",
+        "Short Term Gain/(Loss)",
+        "Short-Term Realized Gain/(Loss)",
+        "Short Term Capital Gain",
+        "TOTAL SHORT TERM GAIN (LOSS)",
+        "Total Short-Term"
+      ]
+    },
+    "Realised gain/loss": {
+      "labels": [
+        "Total Realized Gain/(Loss)",
+        "Realized Gain/(Loss)",
+        "Realised Gain/(Loss)",
+        "Net Realized Gain/(Loss)",
+        "realized_gains|Total",
+        "TOTAL GAIN/(LOSS)"
+      ]
+    },
+    "Tax Exempt - Interest": {
+      "labels": [
+        "Tax-Exempt Interest",
+        "Tax Exempt Interest",
+        "Federally Tax-Exempt Interest",
+        "Non-Taxable Interest",
+        "Muni Tax Exempt Interest"
+      ]
+    },
+    "Taxable - Interest": {
+      "labels": [
+        "income_summary|Interest",
+        "Taxable Interest",
+        "Taxable - Interest",
+        "Interest Income",
+        "Taxable Interest Income"
+      ]
+    },
+    "Tax-Exempt - Bank Sweep Interest": {
+      "labels": [
+        "Tax-Exempt Bank Sweep Interest",
+        "Tax-Exempt Bank Deposit Interest"
+      ]
+    },
+    "Taxable - Bank Sweep Interest": {
+      "labels": [
+        "Taxable Bank Sweep Interest",
+        "Bank Sweep Interest",
+        "Bank Deposit Interest",
+        "Deposit Account Interest"
+      ]
+    },
+    "Tax-Exempt - Treasury Bill Interest": {
+      "labels": [
+        "Tax-Exempt Treasury Bill Interest"
+      ]
+    },
+    "Taxable - Treasury Bill Interest": {
+      "labels": [
+        "Taxable Treasury Bill Interest",
+        "Treasury Bill Interest"
+      ]
+    },
+    "Tax-Exempt - Municipal Bond Interest": {
+      "labels": [
+        "Tax-Exempt Municipal Bond Interest",
+        "Municipal Bond Interest",
+        "Municipal Interest"
+      ]
+    },
+    "Taxable - Municipal Bond Interest": {
+      "labels": [
+        "Taxable Municipal Bond Interest",
+        "Taxable Municipal Interest"
+      ]
+    },
+    "Taxable - U.S. Government Interest": {
+      "labels": [
+        "Taxable U.S. Government Interest",
+        "U.S. Government Interest",
+        "Government Agency Interest"
+      ]
+    },
+    "Accrued Interest Paid": {
+      "labels": [
+        "Accrued Interest Paid",
+        "Accrued Interest Purchased"
+      ]
+    },
+    "Tax-Exempt Net Accrued Interest": {
+      "labels": [
+        "Tax-Exempt Net Accrued Interest"
+      ]
+    },
+    "Taxable Net Accrued Interest Paid": {
+      "labels": [
+        "Taxable Net Accrued Interest Paid",
+        "Net Accrued Interest Paid"
+      ]
+    },
+    "Tax Exempt - Dividends": {
+      "labels": [
+        "Tax-Exempt Dividends",
+        "Tax Exempt Dividends",
+        "Non-Taxable Dividends"
+      ]
+    },
+    "Taxable Dividend": {
+      "labels": [
+        "income_summary|Dividends",
+        "Taxable Dividends",
+        "Taxable Dividend",
+        "Dividend Income",
+        "Ordinary Dividends"
+      ]
+    },
+    "Tax-Exempt Other Dividend": {
+      "labels": [
+        "Tax-Exempt Other Dividends",
+        "Tax-Exempt Other Dividend"
+      ]
+    },
+    "Taxable Other Dividend": {
+      "labels": [
+        "Taxable Other Dividends",
+        "Taxable Other Dividend",
+        "Other Dividends"
+      ]
+    },
+    "Tax-Exempt - Credit Interest": {
+      "labels": [
+        "Tax-Exempt Credit Interest"
+      ]
+    },
+    "Taxable - Credit Interest": {
+      "labels": [
+        "Taxable Credit Interest",
+        "Credit Interest",
+        "Credit Balance Interest"
+      ]
+    },
+    "Tax-Exempt - Bond Interest": {
+      "labels": [
+        "Tax-Exempt Bond Interest"
+      ]
+    },
+    "Taxable - Bond Interest": {
+      "labels": [
+        "Taxable Bond Interest",
+        "Bond Interest",
+        "Corporate Bond Interest"
+      ]
+    },
+    "U.S. Treasury Bill Interest": {
+      "labels": [
+        "U.S. Treasury Bill Interest",
+        "US Treasury Bill Interest",
+        "Treasury Bills Interest"
+      ]
+    },
+    "U.S. Treasury Coupon Interest": {
+      "labels": [
+        "U.S. Treasury Coupon Interest",
+        "US Treasury Coupon Interest",
+        "Treasury Coupon Interest"
+      ]
+    },
+    "Municipal Accrued Interest Paid": {
+      "labels": [
+        "Municipal Accrued Interest Paid"
+      ]
+    },
+    "Total Tax-Exempt Interest": {
+      "labels": [
+        "Total Tax-Exempt Interest",
+        "Total Tax Exempt Interest"
+      ]
+    },
+    "Total Taxable - Interest": {
+      "labels": [
+        "Total Taxable Interest",
+        "Total Taxable - Interest"
+      ]
+    },
+    "Total Tax Exempt Income": {
+      "labels": [
+        "Total Tax-Exempt Income",
+        "Total Tax Exempt Income",
+        "income_summary|Tax-Exempt",
+        "TOTAL NON-TAXABLE"
+      ]
+    },
+    "Total Taxable Income": {
+      "labels": [
+        "Total Taxable Income",
+        "income_summary|Taxable",
+        "income_summary|Total Taxable",
+        "TOTAL TAXABLE"
+      ]
+    },
+    "Exchange In": {
+      "labels": [
+        "Exchanges In",
+        "Exchange In",
+        "Transfers In",
+        "Securities Transferred In",
+        "Securities You Transferred In",
+        "Securities deposited"
+      ]
+    },
+    "Exchange Out": {
+      "labels": [
+        "Exchanges Out",
+        "Exchange Out",
+        "Transfers Out",
+        "Securities Transferred Out"
+      ]
+    },
+    "Securities withdrawn": {
+      "labels": [
+        "Securities You Transferred In/Out",
+        "Securities Withdrawn",
+        "Securities Delivered Out"
+      ]
+    },
+    "Taxable - Margin Interest": {
+      "labels": [
+        "Margin Interest Charged",
+        "Taxable Margin Interest",
+        "Margin Interest"
+      ]
+    },
+    "Tax-Exempt - Margin Interest": {
+      "labels": [
+        "Tax-Exempt Margin Interest"
+      ]
+    },
+    "Accrued Interest Received": {
+      "labels": [
+        "Accrued Interest Received",
+        "Accrued Interest Sold",
+        "Municipal Accrued Interest Received"
+      ]
+    },
+    "Foreign Tax Paid": {
+      "labels": [
+        "Foreign Tax Paid",
+        "Foreign Taxes Withheld",
+        "Foreign Tax Withheld",
+        "Foreign Withholding Tax"
+      ]
+    },
+    "Borrowed": {
+      "labels": [
+        "Borrowed",
+        "Amounts Borrowed",
+        "Loan Advances"
+      ]
+    },
+    "Repayments": {
+      "labels": [
+        "Repayments",
+        "Loan Repayments",
+        "Principal Repayments"
+      ]
+    },
+    "Interest Paid": {
+      "labels": [
+        "Interest Paid",
+        "Interest Charged",
+        "Interest Expense"
+      ]
+    }
+  },
+  "custodian_not_followed_by": [
+    "government",
+    "money",
+    "market",
+    "fund",
+    "funds",
+    "trust",
+    "com",
+    "inc",
+    "corp",
+    "etf",
+    "index",
+    "equity",
+    "bond",
+    "treasury",
+    "select",
+    "advantage"
+  ]
+}
