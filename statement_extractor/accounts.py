@@ -98,6 +98,7 @@ def find_boundaries(lines: Sequence[Line], rows: Sequence[dict],
     number_patterns = [re.compile(p, re.I) for p in config.get("account_number_patterns", [])]
     start_patterns = [re.compile(p, re.I) for p in config.get("account_start_patterns", [])]
     start_labels = config.get("account_start_labels", [])
+    account_section_ids = set(config.get("account_section_ids", []))
 
     # 1. an explicit account number
     for line in lines:
@@ -180,6 +181,53 @@ def segment(lines: Sequence[Line], rows: Sequence[dict], config: dict,
 
     boundaries = find_boundaries(lines, rows, config)
     starts = [b for b in boundaries]
+
+    # When a boundary falls mid-page and there are already data rows on that
+    # page before the boundary, snap it forward to the start of the next page.
+    # This prevents a footnote or enrollment phrase that appears after the main
+    # summary from stealing that page's data into the new account.
+    if starts and rows:
+        pages_with_rows: Dict[int, float] = {}  # page -> top of first row
+        for row in rows:
+            p = row["line"].page
+            t = row["line"].top
+            if p not in pages_with_rows or t < pages_with_rows[p]:
+                pages_with_rows[p] = t
+
+        all_pages = sorted({ln.page for ln in lines})
+        snapped: List[Boundary] = []
+        for boundary in starts:
+            first_row_top = pages_with_rows.get(boundary.page)
+            # Only snap prose-style headings (enrollment phrases, long captions)
+            # that appear mid-page after existing data rows. Short account
+            # captions like "BANK 3" legitimately start mid-page and must NOT
+            # be snapped - doing so would merge two accounts on the same page.
+            heading_words = len((boundary.heading or "").split())
+            is_short_caption = heading_words <= 4
+            if (first_row_top is not None
+                    and first_row_top < boundary.top
+                    and boundary.reason == "account heading"
+                    and not is_short_caption):
+                # There are data rows on this page before the boundary.
+                # Snap to the start of the next page.
+                next_pages = [p for p in all_pages if p > boundary.page]
+                if next_pages:
+                    next_page = next_pages[0]
+                    # Find the top of the first line on the next page.
+                    next_top = min(
+                        (ln.top for ln in lines if ln.page == next_page),
+                        default=0.0
+                    )
+                    snapped.append(Boundary(
+                        page=next_page, top=next_top,
+                        reason=boundary.reason,
+                        account_number=boundary.account_number,
+                        account_name=boundary.account_name,
+                        heading=boundary.heading,
+                    ))
+                    continue
+            snapped.append(boundary)
+        starts = snapped
 
     blocks: List[AccountBlock] = [AccountBlock(index=0, boundary=None)]
     for boundary in starts:

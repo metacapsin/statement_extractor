@@ -24,7 +24,10 @@
       "statement period",
       "period to date",
       "this quarter",
-      "current quarter"
+      "current quarter",
+      "this pariod",
+      "thi period",
+      "this penod"
     ],
     "Year to Date": [
       "year to date",
@@ -45,7 +48,8 @@
         "account value summary",
         "change in portfolio value",
         "portfolio value summary",
-        "change in value summary"
+        "change in value summary",
+        "portfolio value"
       ]
     },
     {
@@ -76,6 +80,7 @@
       "patterns": [
         "income summary",
         "income and distributions",
+        "income and distribution summary",
         "summary of income",
         "income detail"
       ]
@@ -111,7 +116,8 @@
         "cash flow",
         "cash activity",
         "cash activity summary",
-        "cash flow summary"
+        "cash flow summary",
+        "cash activity summary"
       ]
     },
     {
@@ -149,7 +155,9 @@
         "realized gain",
         "realized gains and losses",
         "gain loss summary",
-        "realized gain/loss summary"
+        "gain loss summary",
+        "realized gain/loss summary",
+        "realized gain loss"
       ]
     },
     {
@@ -157,6 +165,16 @@
       "patterns": [
         "unrealized gain",
         "unrealized gains and losses"
+      ]
+    },
+    {
+      "id": "fdic_deposit",
+      "patterns": [
+        "fdic-insured deposit",
+        "fdic insured deposit",
+        "bank deposit program",
+        "ubs fdic",
+        "sweep deposit"
       ]
     }
   ],
@@ -211,7 +229,6 @@
   "account_start_patterns": [
     "^bank\\s*\\d+$",
     "^(?:account|client|portfolio)\\s*\\d+$",
-    "this account is enrolled in",
     "^account\\s+(?:name|title|holder)\\b",
     "^(?:statement|portfolio|holdings)\\s+for\\s+account\\b",
     "^account\\s+summary\\s+for\\b"
@@ -243,12 +260,12 @@
         "Beginning Market Value",
         "TOTAL BEGINNING VALUE",
         "Opening Value",
+        "statement_summary|Beginning Balance",
         "Beginning Balance",
         "Opening Balance",
         "Value on",
-        "Opening balances",
-        "Opening value of cash and sweep balances",
-        "cash_flow|Opening Cash/Money Accounts"
+        "cash_flow|Opening Cash/Money Accounts",
+        "BEGINNING VALUE"
       ]
     },
     "Deposits/Additions": {
@@ -258,7 +275,6 @@
         "Contributions",
         "Deposits and Additions",
         "Funds Received",
-        "Total Credits",
         "credits|Subtotal",
         "Cash deposited",
         "Cash Deposits",
@@ -271,7 +287,6 @@
         "Subtractions",
         "Withdrawals and Distributions",
         "Distributions",
-        "Total Debits",
         "debits|Subtotal",
         "Cash withdrawn",
         "Cash Withdrawals",
@@ -285,13 +300,16 @@
         "Dividends/Interest Income",
         "Income Received",
         "Total Income",
+        "TOTAL INCOME",
         "Interest and Dividends",
         "other_transactions|Income",
         "TOTAL INCOME AND DISTRIBUTIONS",
         "Income and Distributions",
         "Total dividend and interest",
+        "Total dividend & interest",
         "Dividend and interest income",
-        "Total Income and Distributions"
+        "Total Income and Distributions",
+        "Total income"
       ]
     },
     "Change in Value": {
@@ -319,15 +337,22 @@
         "Ending Net Account Value",
         "Ending Account Value",
         "Closing account value",
+        "Closing Account Value",
         "Ending Value",
         "Ending Market Value",
         "TOTAL ENDING VALUE",
         "Closing Value",
-        "Net Portfolio Value",
+        "change_in_value|Net Portfolio Value",
+        "statement_summary|Net Portfolio Value",
+        "statement_summary|Total Assets",
         "Total Account Value",
         "Ending Balance",
+        "cash_flow|Closing balances",
         "Closing balances",
-        "Closing value of cash and sweep balances"
+        "Clesing balances",
+        "Closing value of cash and sweep balances",
+        "ENDING VALUE",
+        "ENDING VALUE (AS OF"
       ]
     },
     "Expenses": {
@@ -360,7 +385,8 @@
         "Service Fees",
         "Fees",
         "Fees and Charges",
-        "Advisory, manager and platform fees"
+        "Advisory, manager and platform fees",
+        "fees_included|Account Fees"
       ]
     },
     "Purchases": {
@@ -405,13 +431,22 @@
     },
     "Realized Gain/Loss - Long Term": {
       "labels": [
+        "realized_gains|Realized Gain/(Loss) - Long Term",
+        "realized_gains|Realized Gain/Loss - Long Term",
+        "realized_gains|Long Term Gain/(Loss)",
+        "realized_gains|Long-Term Realized Gain/(Loss)",
+        "realized_gains|Long Term Capital Gain",
+        "realized_gains|Long-Term Capital Gain",
+        "realized_gains|TOTAL LONG TERM GAIN (LOSS)",
+        "realized_gains|Total Long-Term",
+        "realized_gains|Long term capital gains",
         "Realized Gain/(Loss) - Long Term",
         "Realized Gain/Loss - Long Term",
         "Long Term Gain/(Loss)",
         "Long-Term Realized Gain/(Loss)",
-        "Long Term Capital Gain",
         "TOTAL LONG TERM GAIN (LOSS)",
-        "Total Long-Term"
+        "Total Long-Term",
+        "Long term capital gains"
       ]
     },
     "Realized Gain/Loss - Short Term": {
@@ -432,7 +467,8 @@
         "Realised Gain/(Loss)",
         "Net Realized Gain/(Loss)",
         "realized_gains|Total",
-        "TOTAL GAIN/(LOSS)"
+        "TOTAL GAIN/(LOSS)",
+        "Total Realized Gain/Loss"
       ]
     },
     "Tax Exempt - Interest": {

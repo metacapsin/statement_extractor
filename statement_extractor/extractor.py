@@ -100,22 +100,82 @@ def load_config(path: Optional[str] = None) -> dict:
 # --------------------------------------------------------------------------- #
 
 def _split_label_and_amounts(line: Line) -> Tuple[str, List[Amount]]:
-    """Split a line into its leading text label and the amounts that follow."""
+    """Split a line into its leading text label and the amounts that follow.
+
+    The split point is the first token that parses as a money amount AND is
+    preceded by at least one word token.  Tokens that look like amounts but
+    are embedded inside a label (e.g. "Account Fees (%4.733.11)") are skipped
+    when they are immediately followed by more word tokens - they are part of
+    the label, not a data column.
+    """
     amounts: List[Amount] = []
     first_amount_index: Optional[int] = None
+    tokens = line.tokens
+    n = len(tokens)
 
-    for i, tok in enumerate(line.tokens):
+    for i, tok in enumerate(tokens):
         amt = parse_amount(tok.text, tok.x0, tok.x1)
-        if amt is not None:
-            if first_amount_index is None:
-                first_amount_index = i
+        if amt is not None and first_amount_index is None:
+            # Require at least one word token before the first amount.
+            has_word_before = any(
+                any(c.isalpha() for c in tokens[j].text) for j in range(i)
+            )
+            if not has_word_before:
+                continue
+            # If the next token is a word (not a number/dash), this amount is
+            # embedded in the label text (e.g. "Account Fees (%4.733.11) detail").
+            if i + 1 < n:
+                next_tok = tokens[i + 1]
+                next_amt = parse_amount(next_tok.text, next_tok.x0, next_tok.x1)
+                if next_amt is None and any(c.isalpha() for c in next_tok.text):
+                    continue
+            first_amount_index = i
             amounts.append(amt)
-        elif first_amount_index is None:
-            continue
+        elif amt is not None and first_amount_index is not None:
+            amounts.append(amt)
 
-    label_tokens = line.tokens if first_amount_index is None else line.tokens[:first_amount_index]
+    label_tokens = tokens if first_amount_index is None else tokens[:first_amount_index]
     label = " ".join(t.text for t in label_tokens).strip(" .:*·•")
     return label, amounts
+
+
+def _clean_label(label: str) -> str:
+    """Strip trailing OCR noise tokens from a label.
+
+    When OCR damages a number that sits between the label and the data columns
+    (e.g. a repeated value or a page-total marker), it can end up glued onto
+    the label text as a non-parseable token like '163,278.60.278' or '*'.
+    Removing such trailing tokens improves label-matching scores.
+
+    Also strips OCR pipe characters that appear mid-label (e.g. 'Ch ange in|
+    in Investment Value') and collapses repeated words caused by OCR stutter.
+    """
+    # Remove OCR pipe/bar characters that appear inside labels
+    label = re.sub(r"\s*[|]\s*", " ", label).strip()
+
+    words = label.split()
+    # Drop trailing tokens that are purely punctuation or look like damaged
+    # numbers (contain digits and separators but are not clean words).
+    while words:
+        w = words[-1]
+        # Pure punctuation / single special char
+        if not any(c.isalnum() for c in w):
+            words.pop()
+            continue
+        # Looks like a damaged number: has digits and separators but also
+        # letters that are not alphabetic words (e.g. '163,278.60.278')
+        has_digit = any(c.isdigit() for c in w)
+        has_alpha = any(c.isalpha() for c in w)
+        if has_digit and not has_alpha:
+            words.pop()
+            continue
+        break
+    # Collapse consecutive duplicate words from OCR stutter ("Value Value" -> "Value")
+    deduped: List[str] = []
+    for w in words:
+        if not deduped or deduped[-1].lower() != w.lower():
+            deduped.append(w)
+    return " ".join(deduped)
 
 
 def _is_footnote(label: str) -> bool:
@@ -179,9 +239,13 @@ def _extract_metadata(lines, config: dict, statement: Statement) -> None:
     # Several custodians share a name with the funds they hold, so a match that
     # runs straight into a security's name ("Fidelity Government Money Market")
     # is a holding, not the institution issuing the statement.
+    # Longer names are tried first so "Wells Fargo Advisors" wins over
+    # "Wells Fargo" and "National Financial Services" wins over "NFS".
     blob = normalize(" ".join(full_lines))
     blocked = set(config.get("custodian_not_followed_by", []))
-    for name in config.get("custodians", []):
+    custodians_sorted = sorted(config.get("custodians", []),
+                               key=lambda n: len(normalize(n)), reverse=True)
+    for name in custodians_sorted:
         needle = normalize(name)
         if not needle:
             continue
@@ -243,6 +307,9 @@ def _build_rows(doc: Document, config: dict) -> Tuple[List[dict], SectionTracker
             continue
         if any(rx.search(line.text.strip()) for rx in captions):
             continue
+        label = _clean_label(label)
+        if not label:
+            continue
         rows.append({"line": line, "label": label, "section": section,
                      "amounts": amounts})
     return rows, tracker
@@ -273,8 +340,12 @@ def _match_rows(rows: List[dict], config: dict, columns: ColumnModel,
     candidates.sort()
     used_rows: set = set()
     taken: set = set()
+    # Track which periods have been filled per TranType so we can fill missing
+    # periods from a second matching row (e.g. OCR splits one row into two).
+    filled_periods: Dict[str, set] = {}
+
     for neg_score, rank, _, _page, row_index, tran_type, row, label_text in candidates:
-        if tran_type in taken or row_index in used_rows:
+        if row_index in used_rows:
             continue
         line = row["line"]
         money = [a for a in row["amounts"] if not a.is_percent]
@@ -290,8 +361,35 @@ def _match_rows(rows: List[dict], config: dict, columns: ColumnModel,
             assigned = columns.assign(line.page, line.band, line.top, money)
         if not assigned:
             continue
-        taken.add(tran_type)
+
+        already_filled = filled_periods.get(tran_type, set())
+        new_periods = {p for p in assigned if p not in already_filled}
+
+        if tran_type in taken:
+            # TranType already claimed a primary row. Only allow this row if it
+            # fills period columns the primary row did not supply (e.g. OCR
+            # split one physical row into two lines, one per period).
+            if not new_periods:
+                # The column model assigned this row's amount to a period already
+                # filled. If there is exactly one amount and exactly one unfilled
+                # period, treat the amount as belonging to that unfilled period
+                # (OCR split: the second line carries the YTD value but the
+                # column model has no header to anchor it to).
+                unfilled = {"This Period", "Year to Date"} - already_filled
+                if len(unfilled) == 1 and len(money) == 1:
+                    assigned = {next(iter(unfilled)): money[0]}
+                    new_periods = set(assigned)
+                else:
+                    continue
+            else:
+                # Only fill the genuinely new periods from this secondary row.
+                assigned = {p: v for p, v in assigned.items() if p in new_periods}
+        else:
+            taken.add(tran_type)
+
         used_rows.add(row_index)
+        filled_periods.setdefault(tran_type, set()).update(assigned)
+
         match = Match(tran_type=tran_type, matched_label=label_text, label_rank=rank,
                       score=-neg_score, line_label=row["label"], page=line.page,
                       section=row["section"], amounts=assigned)
@@ -375,11 +473,14 @@ def extract_statements(pdf_path: str, config: Optional[dict] = None, *,
         )
         _extract_metadata(block.lines or doc.lines, config, statement)
         statement.account_number = block.account_number or statement.account_number
-        if statement.custodian is None and len(blocks) == 1:
+        if statement.custodian is None:
             # With several accounts in one file the document-wide name belongs to
             # whichever bank happened to print it; asserting it for the others
-            # would label a statement with the wrong institution.
-            statement.custodian = shared.custodian
+            # would label a statement with the wrong institution. But for a
+            # single-account file (or split=never) the document-wide custodian
+            # is always correct.
+            if len(blocks) == 1:
+                statement.custodian = shared.custodian
         if statement.period_end is None:
             statement.period_start = shared.period_start
             statement.period_end = shared.period_end

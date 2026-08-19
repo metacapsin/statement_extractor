@@ -42,6 +42,8 @@ def normalize(text: str) -> str:
     s = (text or "").lower().strip()
     s = s.replace("&", " and ")
     s = s.replace(".", "")      # u.s. -> us, so it stays one token
+    # Strip OCR pipe characters that appear mid-label (e.g. "Ch ange in| in Investment")
+    s = s.replace("|", " ")
     s = _PUNCT_RE.sub(" ", s)
     s = _WS_RE.sub(" ", s).strip()
 
@@ -74,7 +76,7 @@ def score_label(line_label: str, candidate: str) -> float:
         return 1.0
 
     sa, sb = set(ta), set(tb)
-    if sb and sb <= sa and len(ta) - len(tb) <= 2:
+    if sb and sb <= sa and len(ta) - len(tb) <= 4:
         # The config label is contained in the printed one. It must still account
         # for most of what is printed: "Income and distributions" contains the
         # word "Distributions", but it is income, not a withdrawal.

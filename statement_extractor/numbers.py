@@ -103,9 +103,25 @@ def _repair_separators(body: str) -> Optional[str]:
     if has_dot and has_comma:
         # Whichever separator comes last is the decimal one.
         if body.rfind(",") > body.rfind("."):
-            body = body.replace(".", "").replace(",", ".")
+            candidate = body.replace(".", "").replace(",", ".")
         else:
-            body = body.replace(",", "")
+            candidate = body.replace(",", "")
+        if re.fullmatch(r"\d+(\.\d+)?", candidate):
+            body = candidate
+        else:
+            # Primary interpretation failed (e.g. OCR read a thousands comma as
+            # a dot: "1.849,599.47" → primary removes commas → "1.849599.47"
+            # which has two dots and is invalid). Fall back: treat all dots
+            # except the last as thousands separators, then apply the comma rule.
+            last_dot = body.rfind(".")
+            # Remove all dots that are NOT the last dot (they are thousands seps)
+            cleaned = body[:last_dot].replace(".", "") + body[last_dot:]
+            # Now cleaned has at most one dot; remove any remaining commas
+            alt = cleaned.replace(",", "")
+            if re.fullmatch(r"\d+(\.\d+)?", alt):
+                body = alt
+            else:
+                return None
     elif has_comma:
         parts = body.split(",")
         tail = parts[-1]
@@ -146,6 +162,11 @@ def parse_amount(text: str, x0: float = 0.0, x1: float = 0.0) -> Optional[Amount
     candidate = text
     if re.search(r"\d", candidate) and re.search(r"[OoIlSsBZDQ|!]", candidate):
         candidate = candidate.translate(OCR_DIGIT_FIXES)
+
+    # OCR frequently reads '$' as '%' inside parenthesised amounts like
+    # '(%4.733.11)' -> '($4.733.11)'. Strip the leading '%' when it appears
+    # immediately after an opening parenthesis and is followed by a digit.
+    candidate = re.sub(r"(?<=\()%(?=\d)", "$", candidate)
 
     m = NUMBER_RE.fullmatch(candidate.strip())
     if not m:

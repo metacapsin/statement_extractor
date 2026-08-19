@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.env
+venv/
+.venv/
+
+# Output files
+*_extracted.xlsx
+*.json
+out/
+
+# OS
+.DS_Store
+Thumbs.db
